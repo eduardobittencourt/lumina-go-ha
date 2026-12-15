@@ -1,0 +1,149 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Lumina Go projector",
+        "description": "Enter the projector's local IP address (the projector must be powered on).",
+        "data": {
+          "host": "Host / IP address",
+          "port": "HTTP API port",
+          "name": "Name"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Lumina Go projector discovered",
+        "description": "Add {model} at {host}?",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "reconfigure": {
+        "title": "Update projector connection",
+        "description": "Update the local IP address or HTTP API port of your projector.",
+        "data": {
+          "host": "Host / IP address",
+          "port": "HTTP API port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Lumina Go API. Ensure the projector is powered on and on the same network.",
+      "unknown": "Unexpected error while querying the projector."
+    },
+    "abort": {
+      "already_configured": "This projector is already configured.",
+      "cannot_connect": "Could not reach the discovered Lumina Go projector."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Lumina Go options",
+        "description": "Configure optional self-contained ADB-over-TLS telemetry, custom Android apps, and a power-on entity.",
+        "data": {
+          "adb_enabled": "Enable ADB-over-TLS telemetry & app launcher",
+          "adb_port": "ADB TLS port",
+          "adb_private_key": "Paired ADB private key (PEM)",
+          "custom_apps": "Custom ADB apps (one per line: Label=com.package.name)",
+          "power_on_entity": "Power-on entity (optional script, button, or switch)"
+        }
+      }
+    },
+    "error": {
+      "adb_key_required": "A paired RSA private key in PEM format is required when ADB is enabled.",
+      "invalid_adb_key": "Invalid RSA private key PEM.",
+      "invalid_custom_apps": "Use one entry per line in the format Label=com.package.name."
+    }
+  },
+  "entity": {
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brightness"
+      }
+    },
+    "text": {
+      "text_input": {
+        "name": "Send text"
+      }
+    },
+    "switch": {
+      "auto_keystone": {
+        "name": "Auto keystone"
+      },
+      "auto_focus": {
+        "name": "Auto focus"
+      },
+      "hdmi_cec": {
+        "name": "HDMI-CEC"
+      },
+      "bluetooth": {
+        "name": "Bluetooth"
+      },
+      "button_sound": {
+        "name": "Button sound"
+      },
+      "intelligent_obstacle": {
+        "name": "Obstacle avoidance"
+      },
+      "screen_recognition": {
+        "name": "Screen alignment"
+      }
+    },
+    "button": {
+      "auto_focus": {
+        "name": "Auto focus"
+      },
+      "focus_up": {
+        "name": "Focus +"
+      },
+      "focus_down": {
+        "name": "Focus -"
+      },
+      "keystone": {
+        "name": "Keystone"
+      },
+      "zoom_in": {
+        "name": "Zoom +"
+      },
+      "zoom_out": {
+        "name": "Zoom -"
+      },
+      "input_source": {
+        "name": "Input source"
+      },
+      "bt_speaker": {
+        "name": "Bluetooth speaker mode"
+      },
+      "screenshot": {
+        "name": "Screenshot"
+      },
+      "settings": {
+        "name": "Settings"
+      }
+    },
+    "sensor": {
+      "firmware": {
+        "name": "Firmware"
+      },
+      "model": {
+        "name": "Model"
+      },
+      "active_app": {
+        "name": "Active app"
+      },
+      "audio_output": {
+        "name": "Audio output"
+      }
+    },
+    "binary_sensor": {
+      "adb_connected": {
+        "name": "ADB connected"
+      }
+    }
+  }
+}

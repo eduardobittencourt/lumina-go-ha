@@ -1,0 +1,20 @@
+{
+  "domain": "lumina_go",
+  "name": "Lumina Go",
+  "codeowners": [
+    "@eduardobittencourt"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/eduardobittencourt/lumina-go-ha",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/eduardobittencourt/lumina-go-ha/issues",
+  "requirements": [],
+  "version": "0.1.0",
+  "zeroconf": [
+    {
+      "type": "_luminago._tcp.local."
+    }
+  ]
+}

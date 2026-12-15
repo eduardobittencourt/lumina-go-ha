@@ -1,0 +1,149 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar ao projetor Lumina Go",
+        "description": "Informe o IP local do projetor (ele precisa estar ligado).",
+        "data": {
+          "host": "Host / Endereço IP",
+          "port": "Porta da API HTTP",
+          "name": "Nome"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Projetor Lumina Go encontrado",
+        "description": "Adicionar {model} em {host}?",
+        "data": {
+          "name": "Nome"
+        }
+      },
+      "reconfigure": {
+        "title": "Atualizar conexão do projetor",
+        "description": "Atualize o endereço IP local ou a porta da API HTTP do projetor.",
+        "data": {
+          "host": "Host / Endereço IP",
+          "port": "Porta da API HTTP"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não foi possível conectar à API Lumina Go. Verifique se o projetor está ligado e na mesma rede.",
+      "unknown": "Erro inesperado ao consultar o projetor."
+    },
+    "abort": {
+      "already_configured": "Este projetor já está configurado.",
+      "cannot_connect": "Não foi possível conectar ao projetor Lumina Go descoberto."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do Lumina Go",
+        "description": "Configure telemetria opcional via ADB-over-TLS nativo, apps personalizados e entidade para ligar o projetor.",
+        "data": {
+          "adb_enabled": "Ativar telemetria e apps via ADB-over-TLS",
+          "adb_port": "Porta ADB TLS",
+          "adb_private_key": "Chave privada ADB pareada (PEM)",
+          "custom_apps": "Apps ADB personalizados (um por linha: Nome=com.pacote.app)",
+          "power_on_entity": "Entidade para ligar (script, botão ou interruptor opcional)"
+        }
+      }
+    },
+    "error": {
+      "adb_key_required": "Informe uma chave privada RSA pareada em formato PEM ao ativar o ADB.",
+      "invalid_adb_key": "Chave privada RSA em PEM inválida.",
+      "invalid_custom_apps": "Use uma entrada por linha no formato Nome=com.pacote.app."
+    }
+  },
+  "entity": {
+    "remote": {
+      "remote": {
+        "name": "Controle remoto"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brilho"
+      }
+    },
+    "text": {
+      "text_input": {
+        "name": "Enviar texto"
+      }
+    },
+    "switch": {
+      "auto_keystone": {
+        "name": "Keystone automático"
+      },
+      "auto_focus": {
+        "name": "Foco automático"
+      },
+      "hdmi_cec": {
+        "name": "HDMI-CEC"
+      },
+      "bluetooth": {
+        "name": "Bluetooth"
+      },
+      "button_sound": {
+        "name": "Som dos botões"
+      },
+      "intelligent_obstacle": {
+        "name": "Desvio de obstáculos"
+      },
+      "screen_recognition": {
+        "name": "Alinhamento de tela"
+      }
+    },
+    "button": {
+      "auto_focus": {
+        "name": "Foco automático"
+      },
+      "focus_up": {
+        "name": "Foco +"
+      },
+      "focus_down": {
+        "name": "Foco -"
+      },
+      "keystone": {
+        "name": "Keystone"
+      },
+      "zoom_in": {
+        "name": "Zoom +"
+      },
+      "zoom_out": {
+        "name": "Zoom -"
+      },
+      "input_source": {
+        "name": "Fonte de entrada"
+      },
+      "bt_speaker": {
+        "name": "Modo caixa Bluetooth"
+      },
+      "screenshot": {
+        "name": "Captura de tela"
+      },
+      "settings": {
+        "name": "Configurações"
+      }
+    },
+    "sensor": {
+      "firmware": {
+        "name": "Firmware"
+      },
+      "model": {
+        "name": "Modelo"
+      },
+      "active_app": {
+        "name": "App ativo"
+      },
+      "audio_output": {
+        "name": "Saída de áudio"
+      }
+    },
+    "binary_sensor": {
+      "adb_connected": {
+        "name": "ADB conectado"
+      }
+    }
+  }
+}
