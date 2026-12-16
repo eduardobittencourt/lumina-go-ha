@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="custom_components/lumina_go/brand/icon.png" alt="Lumina Go" width="128" height="128" />
+</p>
+
 # Lumina Go for Home Assistant
 
 Local, self-contained Home Assistant integration for smart projectors running **Lumina Go** (such as Magcubic HY300 Pro / H726 Standard).
@@ -33,6 +37,13 @@ uv pip install --python .venv/bin/python pytest-homeassistant-custom-component==
 .venv/bin/bandit -r custom_components/lumina_go
 ```
 
-## License
+## License and attribution
 
-MIT — see [LICENSE](LICENSE).
+Original code is MIT licensed — see [LICENSE](LICENSE).
+
+Lumina Go and Hotack names and artwork belong to Chengdu Hotack Technology Co.,
+Ltd. and their respective owners; see
+[brand assets](custom_components/lumina_go/BRAND_ASSETS.md) and
+[NOTICE](NOTICE). This independent community project is not affiliated with or
+endorsed by Lumina Go, Chengdu Hotack Technology Co., Ltd., Magcubic, or Home
+Assistant.
