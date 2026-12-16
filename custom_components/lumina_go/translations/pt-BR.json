@@ -45,14 +45,18 @@
           "adb_port": "Porta ADB TLS",
           "adb_private_key": "Chave privada ADB pareada (PEM)",
           "custom_apps": "Apps ADB personalizados (um por linha: Nome=com.pacote.app)",
-          "power_on_entity": "Entidade para ligar (script, botão ou interruptor opcional)"
+          "ir_emitter": "Emissor infravermelho para Ligar (entidade infrared do HA)",
+          "ir_nec_address": "Endereço NEC IR (padrão 0x00 para HY300 Pro)",
+          "ir_nec_command": "Comando NEC IR de Power (padrão 0x14 para HY300 Pro)",
+          "power_on_entity": "Entidade alternativa para ligar (script, botão ou interruptor opcional)"
         }
       }
     },
     "error": {
       "adb_key_required": "Informe uma chave privada RSA pareada em formato PEM ao ativar o ADB.",
       "invalid_adb_key": "Chave privada RSA em PEM inválida.",
-      "invalid_custom_apps": "Use uma entrada por linha no formato Nome=com.pacote.app."
+      "invalid_custom_apps": "Use uma entrada por linha no formato Nome=com.pacote.app.",
+      "invalid_ir_code": "Informe um valor inteiro ou hexadecimal válido (ex.: 0x00, 0x14)."
     }
   },
   "entity": {

@@ -19,7 +19,7 @@ Local, self-contained Home Assistant integration for smart projectors running **
 - **Optional self-contained ADB-over-TLS (`STLS`):**
   - Pure-Python TLS 1.3 ADB client — **no external `adb-server` container or add-on required**.
   - Adds ground-truth volume, mute, Bluetooth state, audio output, active app, playback state (`playing`/`paused`/`idle`), and launching arbitrary user-configured Android packages.
-- **Pluggable power-on:** because H726/HY300 projectors cut Wi-Fi and BLE on shutdown, you can optionally link any Home Assistant `script`, `button`, `switch`, or `input_button` (e.g., an IR blaster or smart plug) in Options to enable `turn_on`.
+- **Native Home Assistant `infrared` Power On:** because H726/HY300 projectors cut Wi-Fi and BLE on shutdown, simply pick any Home Assistant `infrared` emitter entity in Options — the integration encodes and sends the projector's NEC Power signal (`0x00` / `0x14`, customizable) via `infrared.async_send_command` with zero manual scripts. Also supports an optional fallback `script`, `button`, `switch`, or `input_button`.
 
 ## Installation
 

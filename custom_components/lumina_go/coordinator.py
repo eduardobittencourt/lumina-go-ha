@@ -37,9 +37,15 @@ from .const import (
     CONF_ADB_PORT,
     CONF_ADB_PRIVATE_KEY,
     CONF_CUSTOM_APPS,
+    CONF_IR_EMITTER,
+    CONF_IR_NEC_ADDRESS,
+    CONF_IR_NEC_COMMAND,
     CONF_POWER_ON_ENTITY,
     DEFAULT_ADB_PORT,
+    DEFAULT_IR_NEC_ADDRESS,
+    DEFAULT_IR_NEC_COMMAND,
     DOMAIN,
+    IR_NEC_MODULATION_HZ,
     KNOWN_PACKAGE_LABELS,
     MOTORIZED_FOCUS_MODELS,
     NATIVE_LAUNCH_SOURCES,
@@ -193,6 +199,13 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         self._custom_apps: dict[str, str] = parse_custom_apps(
             opts.get(CONF_CUSTOM_APPS)
         )
+        self._ir_emitter: str | None = opts.get(CONF_IR_EMITTER) or None
+        self._ir_nec_address: int = int(
+            str(opts.get(CONF_IR_NEC_ADDRESS) or DEFAULT_IR_NEC_ADDRESS), 0
+        )
+        self._ir_nec_command: int = int(
+            str(opts.get(CONF_IR_NEC_COMMAND) or DEFAULT_IR_NEC_COMMAND), 0
+        )
         self._power_on_entity: str | None = opts.get(CONF_POWER_ON_ENTITY) or None
 
     @property
@@ -201,7 +214,7 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
 
     @property
     def power_on_configured(self) -> bool:
-        return bool(self._power_on_entity)
+        return bool(self._ir_emitter or self._power_on_entity)
 
     @property
     def custom_apps(self) -> dict[str, str]:
@@ -391,31 +404,56 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         self._set_optimistic(False, SHUTDOWN_OPTIMISTIC_WINDOW)
         self._publish_local_state(online=False)
 
-    async def async_power_on(self) -> None:
-        """Invoke the configured power-on entity and poll until API responds."""
-        if not self._power_on_entity:
+    async def _async_send_infrared_power(self) -> None:
+        """Emit the NEC power signal through Home Assistant's infrared platform."""
+        if not self._ir_emitter:
+            raise HomeAssistantError("No infrared emitter configured")
+        try:
+            from homeassistant.components import infrared
+            from infrared_protocols.commands.nec import NECCommand
+        except ImportError as err:
             raise HomeAssistantError(
-                "No power-on entity configured in integration options"
+                "Home Assistant infrared platform is not available"
+            ) from err
+
+        command = NECCommand(
+            address=self._ir_nec_address,
+            command=self._ir_nec_command,
+            modulation=IR_NEC_MODULATION_HZ,
+        )
+        await infrared.async_send_command(self.hass, self._ir_emitter, command)
+
+    async def async_power_on(self) -> None:
+        """Power on via native HA infrared emitter or configured fallback entity."""
+        if not self._ir_emitter and not self._power_on_entity:
+            raise HomeAssistantError(
+                "No infrared emitter or power-on entity configured in options"
             )
         if self.data and self.data.online and self._optimistic_online is None:
             return
         if self._boot_task and not self._boot_task.done():
             return
 
-        domain = self._power_on_entity.split(".", 1)[0]
-        if domain in ("button", "input_button"):
-            service = "press"
-        elif domain in ("script", "switch", "input_boolean"):
-            service = "turn_on"
+        if self._ir_emitter:
+            await self._async_send_infrared_power()
         else:
-            raise HomeAssistantError(f"Unsupported power-on entity domain: {domain}")
+            entity_id = self._power_on_entity or ""
+            domain = entity_id.split(".", 1)[0]
+            if domain in ("button", "input_button"):
+                service = "press"
+            elif domain in ("script", "switch", "input_boolean"):
+                service = "turn_on"
+            else:
+                raise HomeAssistantError(
+                    f"Unsupported power-on entity domain: {domain}"
+                )
 
-        await self.hass.services.async_call(
-            domain,
-            service,
-            {"entity_id": self._power_on_entity},
-            blocking=True,
-        )
+            await self.hass.services.async_call(
+                domain,
+                service,
+                {"entity_id": entity_id},
+                blocking=True,
+            )
         self._set_optimistic(True, BOOT_OPTIMISTIC_WINDOW)
         self._publish_local_state(online=True)
         self._boot_task = self.hass.async_create_background_task(

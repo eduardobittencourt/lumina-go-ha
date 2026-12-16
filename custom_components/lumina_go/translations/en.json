@@ -45,14 +45,18 @@
           "adb_port": "ADB TLS port",
           "adb_private_key": "Paired ADB private key (PEM)",
           "custom_apps": "Custom ADB apps (one per line: Label=com.package.name)",
-          "power_on_entity": "Power-on entity (optional script, button, or switch)"
+          "ir_emitter": "Infrared emitter for Power On (HA infrared entity)",
+          "ir_nec_address": "IR NEC address (default 0x00 for HY300 Pro)",
+          "ir_nec_command": "IR NEC power command (default 0x14 for HY300 Pro)",
+          "power_on_entity": "Fallback power-on entity (optional script, button, or switch)"
         }
       }
     },
     "error": {
       "adb_key_required": "A paired RSA private key in PEM format is required when ADB is enabled.",
       "invalid_adb_key": "Invalid RSA private key PEM.",
-      "invalid_custom_apps": "Use one entry per line in the format Label=com.package.name."
+      "invalid_custom_apps": "Use one entry per line in the format Label=com.package.name.",
+      "invalid_ir_code": "Enter a valid integer or hex value (e.g. 0x00, 0x14)."
     }
   },
   "entity": {

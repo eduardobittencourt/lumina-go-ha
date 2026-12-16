@@ -28,9 +28,18 @@ CONF_ADB_ENABLED: Final = "adb_enabled"
 CONF_ADB_PORT: Final = "adb_port"
 CONF_ADB_PRIVATE_KEY: Final = "adb_private_key"
 CONF_CUSTOM_APPS: Final = "custom_apps"
+CONF_IR_EMITTER: Final = "ir_emitter"
+CONF_IR_NEC_ADDRESS: Final = "ir_nec_address"
+CONF_IR_NEC_COMMAND: Final = "ir_nec_command"
 CONF_POWER_ON_ENTITY: Final = "power_on_entity"
 CONF_MAC: Final = "mac"
 CONF_UPNP_UDN: Final = "upnp_udn"
+
+# Verified standard NEC (38 kHz) IR power code for Magcubic HY300 Pro (H726):
+# 0x00FF14EB -> address 0x00, command 0x14.
+DEFAULT_IR_NEC_ADDRESS: Final = "0x00"
+DEFAULT_IR_NEC_COMMAND: Final = "0x14"
+IR_NEC_MODULATION_HZ: Final = 38000
 
 # Models with motorized focus hardware (matches Lumina Go web remote profile).
 # On manual-focus models (e.g. h726-1), FOCUS_UP/FOCUS_DOWN trigger mirroring

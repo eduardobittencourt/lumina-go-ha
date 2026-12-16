@@ -33,9 +33,14 @@ from .const import (
     CONF_ADB_PORT,
     CONF_ADB_PRIVATE_KEY,
     CONF_CUSTOM_APPS,
+    CONF_IR_EMITTER,
+    CONF_IR_NEC_ADDRESS,
+    CONF_IR_NEC_COMMAND,
     CONF_POWER_ON_ENTITY,
     CONF_UPNP_UDN,
     DEFAULT_ADB_PORT,
+    DEFAULT_IR_NEC_ADDRESS,
+    DEFAULT_IR_NEC_COMMAND,
     DEFAULT_NAME,
     DEFAULT_PORT,
     DOMAIN,
@@ -43,6 +48,15 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 _PACKAGE_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$")
+
+
+def _parse_hex_int(raw: str, max_val: int) -> int | None:
+    """Parse a decimal or 0x-prefixed hex integer within [0, max_val]."""
+    try:
+        val = int(raw.strip(), 0)
+    except ValueError:
+        return None
+    return val if 0 <= val <= max_val else None
 
 
 def _validate_custom_apps_input(raw: str) -> bool:
@@ -255,6 +269,12 @@ class LuminaGoOptionsFlow(OptionsFlow):
             adb_enabled = bool(user_input.get(CONF_ADB_ENABLED, False))
             key_pem = (user_input.get(CONF_ADB_PRIVATE_KEY) or "").strip()
             custom_apps = user_input.get(CONF_CUSTOM_APPS) or ""
+            ir_addr = (
+                user_input.get(CONF_IR_NEC_ADDRESS) or DEFAULT_IR_NEC_ADDRESS
+            ).strip()
+            ir_cmd = (
+                user_input.get(CONF_IR_NEC_COMMAND) or DEFAULT_IR_NEC_COMMAND
+            ).strip()
 
             if adb_enabled:
                 if not key_pem:
@@ -268,12 +288,20 @@ class LuminaGoOptionsFlow(OptionsFlow):
             if not _validate_custom_apps_input(custom_apps):
                 errors[CONF_CUSTOM_APPS] = "invalid_custom_apps"
 
+            if _parse_hex_int(ir_addr, 0xFFFF) is None:
+                errors[CONF_IR_NEC_ADDRESS] = "invalid_ir_code"
+            if _parse_hex_int(ir_cmd, 0xFF) is None:
+                errors[CONF_IR_NEC_COMMAND] = "invalid_ir_code"
+
             if not errors:
                 cleaned = {
                     CONF_ADB_ENABLED: adb_enabled,
                     CONF_ADB_PORT: int(user_input.get(CONF_ADB_PORT, DEFAULT_ADB_PORT)),
                     CONF_ADB_PRIVATE_KEY: key_pem,
                     CONF_CUSTOM_APPS: custom_apps.strip(),
+                    CONF_IR_EMITTER: user_input.get(CONF_IR_EMITTER) or "",
+                    CONF_IR_NEC_ADDRESS: ir_addr,
+                    CONF_IR_NEC_COMMAND: ir_cmd,
                     CONF_POWER_ON_ENTITY: user_input.get(CONF_POWER_ON_ENTITY) or "",
                 }
                 return self.async_create_entry(data=cleaned)
@@ -299,6 +327,24 @@ class LuminaGoOptionsFlow(OptionsFlow):
                     CONF_CUSTOM_APPS,
                     description={"suggested_value": current.get(CONF_CUSTOM_APPS, "")},
                 ): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
+                vol.Optional(
+                    CONF_IR_EMITTER,
+                    description={
+                        "suggested_value": current.get(CONF_IR_EMITTER) or None
+                    },
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="infrared", device_class="emitter"
+                    )
+                ),
+                vol.Optional(
+                    CONF_IR_NEC_ADDRESS,
+                    default=current.get(CONF_IR_NEC_ADDRESS, DEFAULT_IR_NEC_ADDRESS),
+                ): str,
+                vol.Optional(
+                    CONF_IR_NEC_COMMAND,
+                    default=current.get(CONF_IR_NEC_COMMAND, DEFAULT_IR_NEC_COMMAND),
+                ): str,
                 vol.Optional(
                     CONF_POWER_ON_ENTITY,
                     description={

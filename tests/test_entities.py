@@ -408,3 +408,68 @@ async def test_motorized_focus_model_exposes_focus_buttons(
             "AUTO_FOCUS", long_press=False, allowed_commands=h726_2.commands
         )
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_native_infrared_power_on_emits_nec_command(
+    hass: HomeAssistant, sample_device: LuminaDeviceInfo
+) -> None:
+    """Power-on with an HA infrared emitter sends the NEC 0x00/0x14 command."""
+    from infrared_protocols.commands.nec import NECCommand
+
+    from custom_components.lumina_go.api import LuminaGoOfflineError
+    from custom_components.lumina_go.const import (
+        CONF_IR_EMITTER,
+        CONF_IR_NEC_ADDRESS,
+        CONF_IR_NEC_COMMAND,
+    )
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="HY300 IR",
+        data={CONF_HOST: "192.0.2.75", CONF_PORT: DEFAULT_PORT},
+        options={
+            CONF_IR_EMITTER: "infrared.office_ir_emitter",
+            CONF_IR_NEC_ADDRESS: "0x00",
+            CONF_IR_NEC_COMMAND: "0x14",
+        },
+        unique_id="uuid:test-projector-ir",
+    )
+    entry.add_to_hass(hass)
+
+    sent: list[tuple[str, object]] = []
+
+    async def fake_send(_hass, entity_id: str, command: object) -> None:
+        sent.append((entity_id, command))
+
+    with (
+        patch(
+            "custom_components.lumina_go.api.LuminaGoClient.async_get_device",
+            new=AsyncMock(side_effect=[LuminaGoOfflineError("off"), sample_device]),
+        ),
+        patch(
+            "homeassistant.components.infrared.async_send_command",
+            new=fake_send,
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert hass.states.get("media_player.hy300_ir").state == STATE_OFF
+
+        await hass.services.async_call(
+            MEDIA_PLAYER_DOMAIN,
+            SERVICE_TURN_ON,
+            {ATTR_ENTITY_ID: "media_player.hy300_ir"},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+
+        assert len(sent) == 1
+        emitter_id, cmd = sent[0]
+        assert emitter_id == "infrared.office_ir_emitter"
+        assert isinstance(cmd, NECCommand)
+        assert cmd.address == 0x00
+        assert cmd.command == 0x14
+        assert cmd.modulation == 38000
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
