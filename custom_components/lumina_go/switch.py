@@ -1,11 +1,10 @@
-"""Switch entities for Lumina Go /api/v1/toggle settings."""
+"""Switch entity for Lumina Go Bluetooth toggle."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
@@ -16,92 +15,24 @@ from .coordinator import LuminaGoCoordinator
 from .entity import LuminaGoEntity
 
 
-@dataclass(frozen=True, kw_only=True)
-class LuminaGoSwitchDescription(SwitchEntityDescription):
-    """Describes a toggle backed by POST /api/v1/toggle."""
-
-    toggle: str
-
-
-SWITCHES: tuple[LuminaGoSwitchDescription, ...] = (
-    LuminaGoSwitchDescription(
-        key="auto_keystone",
-        translation_key="auto_keystone",
-        icon="mdi:trapezoid",
-        entity_category=EntityCategory.CONFIG,
-        toggle="auto_keystone",
-    ),
-    LuminaGoSwitchDescription(
-        key="auto_focus",
-        translation_key="auto_focus",
-        icon="mdi:image-filter-center-focus",
-        entity_category=EntityCategory.CONFIG,
-        toggle="auto_focus",
-    ),
-    LuminaGoSwitchDescription(
-        key="hdmi_cec",
-        translation_key="hdmi_cec",
-        icon="mdi:video-input-hdmi",
-        entity_category=EntityCategory.CONFIG,
-        toggle="hdmi_cec",
-    ),
-    LuminaGoSwitchDescription(
-        key="bluetooth",
-        translation_key="bluetooth",
-        icon="mdi:bluetooth",
-        entity_category=EntityCategory.CONFIG,
-        toggle="bluetooth",
-    ),
-    LuminaGoSwitchDescription(
-        key="button_sound",
-        translation_key="button_sound",
-        icon="mdi:volume-medium",
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-        toggle="button_sound",
-    ),
-    LuminaGoSwitchDescription(
-        key="intelligent_obstacle",
-        translation_key="intelligent_obstacle",
-        icon="mdi:crop-free",
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-        toggle="intelligent_obstacle",
-    ),
-    LuminaGoSwitchDescription(
-        key="screen_recognition",
-        translation_key="screen_recognition",
-        icon="mdi:fit-to-screen",
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-        toggle="screen_recognition",
-    ),
-)
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: LuminaGoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up Lumina Go toggle switches."""
-    coordinator = entry.runtime_data
-    async_add_entities(LuminaGoToggleSwitch(coordinator, desc) for desc in SWITCHES)
+    """Set up the verified Lumina Go Bluetooth switch."""
+    async_add_entities([LuminaGoBluetoothSwitch(entry.runtime_data)])
 
 
-class LuminaGoToggleSwitch(LuminaGoEntity, SwitchEntity):
-    """Assumed-state switch backed by POST /api/v1/toggle."""
+class LuminaGoBluetoothSwitch(LuminaGoEntity, SwitchEntity):
+    """Bluetooth switch backed by /api/v1/toggle and real ADB state when available."""
 
-    entity_description: LuminaGoSwitchDescription
-    _attr_assumed_state = True
+    _attr_translation_key = "bluetooth"
+    _attr_icon = "mdi:bluetooth"
+    _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(
-        self,
-        coordinator: LuminaGoCoordinator,
-        description: LuminaGoSwitchDescription,
-    ) -> None:
-        super().__init__(coordinator, f"switch_{description.key}")
-        self.entity_description = description
+    def __init__(self, coordinator: LuminaGoCoordinator) -> None:
+        super().__init__(coordinator, "switch_bluetooth")
 
     @property
     def available(self) -> bool:
@@ -110,18 +41,28 @@ class LuminaGoToggleSwitch(LuminaGoEntity, SwitchEntity):
         )
 
     @property
+    def assumed_state(self) -> bool:
+        data = self.coordinator.data
+        return not (
+            data
+            and data.online
+            and data.adb_state
+            and data.adb_state.bluetooth_enabled is not None
+        )
+
+    @property
     def is_on(self) -> bool | None:
         data = self.coordinator.data
         if not data or not data.online:
             return None
-        return data.optimistic_toggles.get(self.entity_description.toggle)
+        return data.bluetooth_enabled
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         if not self.coordinator.data or not self.coordinator.data.online:
             raise HomeAssistantError("Projector is powered off")
-        await self.coordinator.async_set_toggle(self.entity_description.toggle, True)
+        await self.coordinator.async_set_toggle("bluetooth", True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         if not self.coordinator.data or not self.coordinator.data.online:
             raise HomeAssistantError("Projector is powered off")
-        await self.coordinator.async_set_toggle(self.entity_description.toggle, False)
+        await self.coordinator.async_set_toggle("bluetooth", False)

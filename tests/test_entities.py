@@ -21,15 +21,6 @@ from homeassistant.components.media_player import (
 from homeassistant.components.media_player import (
     DOMAIN as MEDIA_PLAYER_DOMAIN,
 )
-from homeassistant.components.number import (
-    ATTR_VALUE as NUMBER_ATTR_VALUE,
-)
-from homeassistant.components.number import (
-    DOMAIN as NUMBER_DOMAIN,
-)
-from homeassistant.components.number import (
-    SERVICE_SET_VALUE as NUMBER_SET_VALUE,
-)
 from homeassistant.components.remote import (
     ATTR_COMMAND,
     ATTR_HOLD_SECS,
@@ -115,7 +106,7 @@ async def test_full_integration_entities_and_diagnostics(
         volume_percent=25,
         muted=False,
         audio_output="speaker",
-        brightness_percent=40,
+        bluetooth_enabled=True,
         current_app="com.google.android.youtube.tv",
         playback_state="playing",
         wakefulness="Awake",
@@ -234,36 +225,49 @@ async def test_full_integration_entities_and_diagnostics(
         )
         mock_adb_launch.assert_awaited_once_with("com.stremio.one")
 
-        # Brightness slider
-        bri = hass.states.get("number.magcubic_hy300_brightness")
-        assert bri is not None and float(bri.state) == 40.0
-        await hass.services.async_call(
-            NUMBER_DOMAIN,
-            NUMBER_SET_VALUE,
-            {ATTR_ENTITY_ID: "number.magcubic_hy300_brightness", NUMBER_ATTR_VALUE: 75},
-            blocking=True,
-        )
-        mock_set_setting.assert_any_await("brightness_percent", 75)
+        # Manual-focus model (h726-1) must NOT expose focus/keystone/zoom/brightness
+        assert hass.states.get("number.magcubic_hy300_brightness") is None
+        assert hass.states.get("button.magcubic_hy300_auto_focus") is None
+        assert hass.states.get("button.magcubic_hy300_focus_up") is None
+        assert hass.states.get("button.magcubic_hy300_keystone") is None
+        assert hass.states.get("button.magcubic_hy300_zoom_in") is None
+        assert hass.states.get("switch.magcubic_hy300_hdmi_cec") is None
 
-        # Toggle switch
+        # Bluetooth switch reflects real ADB state (not assumed_state)
+        bt = hass.states.get("switch.magcubic_hy300_bluetooth")
+        assert bt is not None
+        assert bt.state == STATE_ON
+        assert bt.attributes.get("assumed_state") is not True
         await hass.services.async_call(
             SWITCH_DOMAIN,
             SWITCH_TURN_ON,
-            {ATTR_ENTITY_ID: "switch.magcubic_hy300_hdmi_cec"},
+            {ATTR_ENTITY_ID: "switch.magcubic_hy300_bluetooth"},
             blocking=True,
         )
-        mock_set_toggle.assert_awaited_once_with("hdmi_cec", True)
+        mock_set_toggle.assert_awaited_once_with("bluetooth", True)
 
-        # Button press
+        # Button press (verified working button)
         await hass.services.async_call(
             BUTTON_DOMAIN,
             SERVICE_PRESS,
-            {ATTR_ENTITY_ID: "button.magcubic_hy300_auto_focus"},
+            {ATTR_ENTITY_ID: "button.magcubic_hy300_input_source"},
             blocking=True,
         )
         mock_send_cmd.assert_any_await(
-            "AUTO_FOCUS", long_press=False, allowed_commands=sample_device.commands
+            "INPUT_SOURCE", long_press=False, allowed_commands=sample_device.commands
         )
+
+        # AUTO_FOCUS must be rejected on manual-focus h726-1 to protect keystone
+        with pytest.raises(HomeAssistantError, match="motorized focus"):
+            await hass.services.async_call(
+                REMOTE_DOMAIN,
+                SERVICE_SEND_COMMAND,
+                {
+                    ATTR_ENTITY_ID: "remote.magcubic_hy300_remote",
+                    ATTR_COMMAND: ["AUTO_FOCUS"],
+                },
+                blocking=True,
+            )
 
         # Remote command with long press
         await hass.services.async_call(
@@ -349,4 +353,49 @@ async def test_blocked_command_rejected_through_remote_service(
                 blocking=True,
             )
 
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_motorized_focus_model_exposes_focus_buttons(
+    hass: HomeAssistant,
+) -> None:
+    """Models with motorized focus (e.g. h726-2) expose focus buttons."""
+    from tests.conftest import SAMPLE_DEVICE_PAYLOAD
+
+    h726_2 = LuminaDeviceInfo.from_payload(
+        {**SAMPLE_DEVICE_PAYLOAD, "model": "h726-2", "model_label": "H726 Focus"}
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="HY300 Focus",
+        data={CONF_HOST: "192.0.2.74", CONF_PORT: DEFAULT_PORT},
+        unique_id="uuid:test-projector-focus",
+    )
+    entry.add_to_hass(hass)
+
+    mock_send = AsyncMock()
+    with (
+        patch(
+            "custom_components.lumina_go.api.LuminaGoClient.async_get_device",
+            new=AsyncMock(return_value=h726_2),
+        ),
+        patch(
+            "custom_components.lumina_go.api.LuminaGoClient.async_send_command",
+            new=mock_send,
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert hass.states.get("button.hy300_focus_auto_focus") is not None
+        assert hass.states.get("button.hy300_focus_focus") is not None
+        await hass.services.async_call(
+            BUTTON_DOMAIN,
+            SERVICE_PRESS,
+            {ATTR_ENTITY_ID: "button.hy300_focus_auto_focus"},
+            blocking=True,
+        )
+        mock_send.assert_awaited_once_with(
+            "AUTO_FOCUS", long_press=False, allowed_commands=h726_2.commands
+        )
         assert await hass.config_entries.async_unload(entry.entry_id)

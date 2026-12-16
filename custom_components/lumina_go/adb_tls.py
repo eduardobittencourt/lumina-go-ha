@@ -51,8 +51,8 @@ _WAKEFULNESS_RE = re.compile(r"mWakefulness=(\w+)")
 _POLL_SHELL_COMMAND: Final = (
     "echo __VOL__; "
     "dumpsys audio | grep -A 8 '^- STREAM_MUSIC:'; "
-    "echo __BRI__; "
-    "settings get system screen_brightness; "
+    "echo __BT__; "
+    "settings get global bluetooth_on; "
     "echo __FOCUS__; "
     "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4; "
     "echo __MEDIA__; "
@@ -81,7 +81,7 @@ class AdbProjectorState:
     volume_percent: int | None = None
     muted: bool | None = None
     audio_output: str | None = None
-    brightness_percent: int | None = None
+    bluetooth_enabled: bool | None = None
     current_app: str | None = None
     playback_state: str | None = None
     wakefulness: str | None = None
@@ -187,7 +187,7 @@ def parse_adb_poll_output(raw: str) -> AdbProjectorState:
     buf: list[str] = []
     for line in raw.splitlines():
         stripped = line.strip()
-        if stripped in ("__VOL__", "__BRI__", "__FOCUS__", "__MEDIA__", "__POWER__"):
+        if stripped in ("__VOL__", "__BT__", "__FOCUS__", "__MEDIA__", "__POWER__"):
             if current_key is not None:
                 sections[current_key] = "\n".join(buf)
             current_key = stripped
@@ -212,10 +212,10 @@ def parse_adb_poll_output(raw: str) -> AdbProjectorState:
     if m_dev := _DEVICES_RE.search(vol_sec):
         audio_output = m_dev.group(1).lower()
 
-    brightness_percent: int | None = None
-    bri_sec = sections.get("__BRI__", "").strip()
-    if bri_sec.isdigit():
-        brightness_percent = max(0, min(100, round(int(bri_sec) * 100 / 255)))
+    bluetooth_enabled: bool | None = None
+    bt_sec = sections.get("__BT__", "").strip()
+    if bt_sec in ("0", "1"):
+        bluetooth_enabled = bt_sec == "1"
 
     current_app: str | None = None
     focus_sec = sections.get("__FOCUS__", "")
@@ -255,7 +255,7 @@ def parse_adb_poll_output(raw: str) -> AdbProjectorState:
         volume_percent=volume_percent,
         muted=muted,
         audio_output=audio_output,
-        brightness_percent=brightness_percent,
+        bluetooth_enabled=bluetooth_enabled,
         current_app=current_app,
         playback_state=playback_state,
         wakefulness=wakefulness,

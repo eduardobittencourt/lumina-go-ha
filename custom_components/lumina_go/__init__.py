@@ -14,7 +14,6 @@ from .coordinator import LuminaGoCoordinator
 PLATFORMS: list[Platform] = [
     Platform.MEDIA_PLAYER,
     Platform.REMOTE,
-    Platform.NUMBER,
     Platform.SWITCH,
     Platform.BUTTON,
     Platform.TEXT,

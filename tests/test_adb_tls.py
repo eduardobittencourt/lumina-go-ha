@@ -42,8 +42,8 @@ __VOL__
    streamVolume:35
    Current: 2 (speaker): 35, 400 (hdmi): 60
    Devices: speaker(2)
-__BRI__
-153
+__BT__
+1
 __FOCUS__
   mCurrentFocus=Window{cc4172c u0 com.google.android.youtube.tv/.ShellActivity}
 __MEDIA__
@@ -60,7 +60,7 @@ def test_parse_adb_poll_output() -> None:
     assert state.volume_percent == 35
     assert state.muted is False
     assert state.audio_output == "speaker"
-    assert state.brightness_percent == 60
+    assert state.bluetooth_enabled is True
     assert state.current_app == "com.google.android.youtube.tv"
     assert state.playback_state == "playing"
     assert state.wakefulness == "Awake"
@@ -74,8 +74,8 @@ __VOL__
    Muted: true
    streamVolume:0
    Devices: hdmi(400)
-__BRI__
-102
+__BT__
+0
 __FOCUS__
   mCurrentFocus=Window{1 u0 com.stremio.one/.MainActivity}
 __MEDIA__
@@ -87,7 +87,7 @@ __POWER__
     assert state.volume_percent == 0
     assert state.muted is True
     assert state.audio_output == "hdmi"
-    assert state.brightness_percent == 40
+    assert state.bluetooth_enabled is False
     assert state.current_app == "com.stremio.one"
     assert state.playback_state == "paused"
 
@@ -194,7 +194,7 @@ async def test_adb_tls_stls_roundtrip(
         client = AdbTlsClient("127.0.0.1", port, generated_rsa_key_pem, timeout=5.0)
         state = await client.async_poll_state()
         assert state.volume_percent == 35
-        assert state.brightness_percent == 60
+        assert state.bluetooth_enabled is True
         assert state.current_app == "com.google.android.youtube.tv"
         assert state.playback_state == "playing"
         assert len(seen_commands) == 1

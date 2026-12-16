@@ -61,37 +61,14 @@
         "name": "Remote"
       }
     },
-    "number": {
-      "brightness": {
-        "name": "Brightness"
-      }
-    },
     "text": {
       "text_input": {
         "name": "Send text"
       }
     },
     "switch": {
-      "auto_keystone": {
-        "name": "Auto keystone"
-      },
-      "auto_focus": {
-        "name": "Auto focus"
-      },
-      "hdmi_cec": {
-        "name": "HDMI-CEC"
-      },
       "bluetooth": {
         "name": "Bluetooth"
-      },
-      "button_sound": {
-        "name": "Button sound"
-      },
-      "intelligent_obstacle": {
-        "name": "Obstacle avoidance"
-      },
-      "screen_recognition": {
-        "name": "Screen alignment"
       }
     },
     "button": {
@@ -103,15 +80,6 @@
       },
       "focus_down": {
         "name": "Focus -"
-      },
-      "keystone": {
-        "name": "Keystone"
-      },
-      "zoom_in": {
-        "name": "Zoom +"
-      },
-      "zoom_out": {
-        "name": "Zoom -"
       },
       "input_source": {
         "name": "Input source"

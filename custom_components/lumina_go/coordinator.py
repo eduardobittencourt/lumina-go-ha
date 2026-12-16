@@ -41,6 +41,7 @@ from .const import (
     DEFAULT_ADB_PORT,
     DOMAIN,
     KNOWN_PACKAGE_LABELS,
+    MOTORIZED_FOCUS_MODELS,
     NATIVE_LAUNCH_SOURCES,
     SCAN_INTERVAL,
     SHUTDOWN_OPTIMISTIC_WINDOW,
@@ -79,7 +80,6 @@ class LuminaGoData:
     adb_state: AdbProjectorState | None = None
     adb_auth_error: bool = False
     optimistic_volume: int | None = None
-    optimistic_brightness: int | None = None
     optimistic_toggles: dict[str, bool] = field(default_factory=dict)
     last_source: str | None = None
 
@@ -96,10 +96,10 @@ class LuminaGoData:
         return None
 
     @property
-    def brightness_percent(self) -> int | None:
-        if self.adb_state and self.adb_state.brightness_percent is not None:
-            return self.adb_state.brightness_percent
-        return self.optimistic_brightness
+    def bluetooth_enabled(self) -> bool | None:
+        if self.adb_state and self.adb_state.bluetooth_enabled is not None:
+            return self.adb_state.bluetooth_enabled
+        return self.optimistic_toggles.get("bluetooth")
 
     @property
     def current_app(self) -> str | None:
@@ -145,7 +145,6 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         self._boot_task: asyncio.Task[None] | None = None
 
         self._optimistic_volume: int | None = None
-        self._optimistic_brightness: int | None = None
         self._optimistic_toggles: dict[str, bool] = {}
         self._last_source: str | None = None
 
@@ -185,6 +184,14 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
     @property
     def cached_device(self) -> LuminaDeviceInfo | None:
         return self._cached_device
+
+    @property
+    def has_motorized_focus(self) -> bool:
+        """Return True only for models with motorized focus hardware."""
+        return bool(
+            self._cached_device
+            and self._cached_device.model.lower() in MOTORIZED_FOCUS_MODELS
+        )
 
     def source_list(self) -> list[str]:
         """Return ordered list of selectable sources."""
@@ -301,7 +308,6 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
                 adb_state=None,
                 adb_auth_error=self._adb_auth_error,
                 optimistic_volume=self._optimistic_volume,
-                optimistic_brightness=self._optimistic_brightness,
                 optimistic_toggles=dict(self._optimistic_toggles),
                 last_source=None,
             )
@@ -318,7 +324,6 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
             adb_state=adb_state,
             adb_auth_error=self._adb_auth_error,
             optimistic_volume=self._optimistic_volume,
-            optimistic_brightness=self._optimistic_brightness,
             optimistic_toggles=dict(self._optimistic_toggles),
             last_source=self._last_source,
         )
@@ -333,10 +338,13 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
                 adb_connected=current.adb_connected
                 if (current and is_online)
                 else False,
-                adb_state=current.adb_state if (current and is_online) else None,
+                adb_state=(
+                    self._last_adb_state
+                    if is_online and self._last_adb_state is not None
+                    else (current.adb_state if (current and is_online) else None)
+                ),
                 adb_auth_error=self._adb_auth_error,
                 optimistic_volume=self._optimistic_volume,
-                optimistic_brightness=self._optimistic_brightness,
                 optimistic_toggles=dict(self._optimistic_toggles),
                 last_source=self._last_source if is_online else None,
             )
@@ -405,10 +413,18 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         self, command: str, *, long_press: bool = False
     ) -> None:
         """Send an allowlisted remote command via Lumina Go HTTP."""
+        normalized = command.strip().upper()
+        if (
+            normalized in ("AUTO_FOCUS", "FOCUS_UP", "FOCUS_DOWN")
+            and not self.has_motorized_focus
+        ):
+            raise HomeAssistantError(
+                f"Command {normalized} is blocked on models without motorized focus"
+            )
         allowed = self._cached_device.commands if self._cached_device else None
         try:
             await self.client.async_send_command(
-                command, long_press=long_press, allowed_commands=allowed
+                normalized, long_press=long_press, allowed_commands=allowed
             )
         except LuminaGoError as err:
             raise HomeAssistantError(f"Command {command} failed: {err}") from err
@@ -426,27 +442,7 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
                 volume_percent=clamped,
                 muted=self._last_adb_state.muted,
                 audio_output=self._last_adb_state.audio_output,
-                brightness_percent=self._last_adb_state.brightness_percent,
-                current_app=self._last_adb_state.current_app,
-                playback_state=self._last_adb_state.playback_state,
-                wakefulness=self._last_adb_state.wakefulness,
-            )
-        self._publish_local_state()
-
-    async def async_set_brightness_percent(self, percent: int) -> None:
-        """Set display brightness percentage (0..100) via Lumina Go /api/v1/setting."""
-        clamped = max(0, min(100, int(percent)))
-        try:
-            await self.client.async_set_setting("brightness_percent", clamped)
-        except LuminaGoError as err:
-            raise HomeAssistantError(f"Failed to set brightness: {err}") from err
-        self._optimistic_brightness = clamped
-        if self._last_adb_state is not None:
-            self._last_adb_state = AdbProjectorState(
-                volume_percent=self._last_adb_state.volume_percent,
-                muted=self._last_adb_state.muted,
-                audio_output=self._last_adb_state.audio_output,
-                brightness_percent=clamped,
+                bluetooth_enabled=self._last_adb_state.bluetooth_enabled,
                 current_app=self._last_adb_state.current_app,
                 playback_state=self._last_adb_state.playback_state,
                 wakefulness=self._last_adb_state.wakefulness,
@@ -460,6 +456,16 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         except LuminaGoError as err:
             raise HomeAssistantError(f"Failed to toggle {toggle}: {err}") from err
         self._optimistic_toggles[toggle] = enabled
+        if toggle == "bluetooth" and self._last_adb_state is not None:
+            self._last_adb_state = AdbProjectorState(
+                volume_percent=self._last_adb_state.volume_percent,
+                muted=self._last_adb_state.muted,
+                audio_output=self._last_adb_state.audio_output,
+                bluetooth_enabled=enabled,
+                current_app=self._last_adb_state.current_app,
+                playback_state=self._last_adb_state.playback_state,
+                wakefulness=self._last_adb_state.wakefulness,
+            )
         self._publish_local_state()
 
     async def async_send_text(self, text: str) -> None:

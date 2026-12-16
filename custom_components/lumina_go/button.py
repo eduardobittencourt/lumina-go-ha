@@ -1,4 +1,4 @@
-"""Button entities for common Lumina Go projector actions."""
+"""Button entities for verified Lumina Go projector actions."""
 
 from __future__ import annotations
 
@@ -19,45 +19,10 @@ class LuminaGoButtonDescription(ButtonEntityDescription):
     """Describes a button that sends one Lumina Go command."""
 
     command: str
+    requires_motorized_focus: bool = False
 
 
 BUTTONS: tuple[LuminaGoButtonDescription, ...] = (
-    LuminaGoButtonDescription(
-        key="auto_focus",
-        translation_key="auto_focus",
-        icon="mdi:image-filter-center-focus",
-        command="AUTO_FOCUS",
-    ),
-    LuminaGoButtonDescription(
-        key="focus_up",
-        translation_key="focus_up",
-        icon="mdi:image-filter-center-focus-strong",
-        command="FOCUS_UP",
-    ),
-    LuminaGoButtonDescription(
-        key="focus_down",
-        translation_key="focus_down",
-        icon="mdi:image-filter-center-focus-weak",
-        command="FOCUS_DOWN",
-    ),
-    LuminaGoButtonDescription(
-        key="keystone",
-        translation_key="keystone",
-        icon="mdi:trapezoid",
-        command="KEYSTONE",
-    ),
-    LuminaGoButtonDescription(
-        key="zoom_in",
-        translation_key="zoom_in",
-        icon="mdi:magnify-plus",
-        command="ZOOM_IN",
-    ),
-    LuminaGoButtonDescription(
-        key="zoom_out",
-        translation_key="zoom_out",
-        icon="mdi:magnify-minus",
-        command="ZOOM_OUT",
-    ),
     LuminaGoButtonDescription(
         key="input_source",
         translation_key="input_source",
@@ -82,6 +47,27 @@ BUTTONS: tuple[LuminaGoButtonDescription, ...] = (
         icon="mdi:cog",
         command="SETTINGS",
     ),
+    LuminaGoButtonDescription(
+        key="auto_focus",
+        translation_key="auto_focus",
+        icon="mdi:image-filter-center-focus",
+        command="AUTO_FOCUS",
+        requires_motorized_focus=True,
+    ),
+    LuminaGoButtonDescription(
+        key="focus_up",
+        translation_key="focus_up",
+        icon="mdi:image-filter-center-focus-strong",
+        command="FOCUS_UP",
+        requires_motorized_focus=True,
+    ),
+    LuminaGoButtonDescription(
+        key="focus_down",
+        translation_key="focus_down",
+        icon="mdi:image-filter-center-focus-weak",
+        command="FOCUS_DOWN",
+        requires_motorized_focus=True,
+    ),
 )
 
 
@@ -90,9 +76,14 @@ async def async_setup_entry(
     entry: LuminaGoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up Lumina Go action buttons."""
+    """Set up Lumina Go action buttons supported by this hardware model."""
     coordinator = entry.runtime_data
-    async_add_entities(LuminaGoButton(coordinator, desc) for desc in BUTTONS)
+    entities = [
+        LuminaGoButton(coordinator, desc)
+        for desc in BUTTONS
+        if not desc.requires_motorized_focus or coordinator.has_motorized_focus
+    ]
+    async_add_entities(entities)
 
 
 class LuminaGoButton(LuminaGoEntity, ButtonEntity):

@@ -32,6 +32,11 @@ CONF_POWER_ON_ENTITY: Final = "power_on_entity"
 CONF_MAC: Final = "mac"
 CONF_UPNP_UDN: Final = "upnp_udn"
 
+# Models with motorized focus hardware (matches Lumina Go web remote profile).
+# On manual-focus models (e.g. h726-1), FOCUS_UP/FOCUS_DOWN trigger mirroring
+# screens and AUTO_FOCUS enters optical calibration, wiping keystone alignment.
+MOTORIZED_FOCUS_MODELS: Final[frozenset[str]] = frozenset({"h726-2", "s950-2"})
+
 # Destructive / factory commands that must never be sent from Home Assistant.
 BLOCKED_COMMANDS: Final[frozenset[str]] = frozenset(
     {
