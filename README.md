@@ -2,9 +2,13 @@
   <img src="custom_components/lumina_go/brand/icon.png" alt="Lumina Go" width="128" height="128" />
 </p>
 
-# Lumina Go for Home Assistant
+<h1 align="center">Lumina Go for Home Assistant</h1>
 
-Local, self-contained Home Assistant integration for smart projectors running **Lumina Go** (such as Magcubic HY300 Pro / H726 Standard).
+<p align="center">Local, self-contained Home Assistant integration for smart projectors running <strong>Lumina Go</strong> (such as Magcubic HY300 Pro / H726 Standard).</p>
+
+[![CI](https://github.com/eduardobittencourt/lumina-go-ha/actions/workflows/ci.yml/badge.svg)](https://github.com/eduardobittencourt/lumina-go-ha/actions/workflows/ci.yml)
+[![HACS validation](https://github.com/eduardobittencourt/lumina-go-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/eduardobittencourt/lumina-go-ha/actions/workflows/validate.yml)
+[![License MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ## Features
 
@@ -23,15 +27,19 @@ Local, self-contained Home Assistant integration for smart projectors running **
 
 ## Installation
 
-1. Copy `custom_components/lumina_go` into your Home Assistant `config/custom_components/` directory (or install as a custom repository in HACS).
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=eduardobittencourt&repository=lumina-go-ha&category=integration)
+
+1. Open **HACS** using the button above (or add this repository manually in HACS as an Integration) and download the latest release.
 2. Restart Home Assistant.
 3. Add **Lumina Go** from **Settings → Devices & Services** (or confirm the Zeroconf discovery card).
+
+For manual installation, copy `custom_components/lumina_go` into your Home Assistant `config/custom_components/` directory and restart.
 
 ## Development & Testing
 
 ```bash
 uv venv .venv --python 3.14
-uv pip install --python .venv/bin/python pytest-homeassistant-custom-component==0.13.375 ruff==0.17.5 bandit==1.9.4
+uv pip install --python .venv/bin/python pytest-homeassistant-custom-component==0.13.375 infrared-protocols==10.1.0 ruff==0.17.5 bandit==1.9.4
 .venv/bin/pytest
 .venv/bin/ruff check .
 .venv/bin/bandit -r custom_components/lumina_go
