@@ -47,8 +47,14 @@ __BT__
 __FOCUS__
   mCurrentFocus=Window{cc4172c u0 com.google.android.youtube.tv/.ShellActivity}
 __MEDIA__
+      package=com.google.android.youtube.tv
       active=true
-      state=PlaybackState {state=PLAYING(3), position=12345}
+      state=PlaybackState {state=PLAYING(3), position=52343, speed=1.0}
+      metadata: size=5, description=Wait, What?!, Linus Tech Tips, null
+      package=com.android.bluetooth
+      active=false
+      state=PlaybackState {state=ERROR(7), position=0}
+      metadata: null
 __POWER__
   mWakefulness=Awake
 """
@@ -63,6 +69,10 @@ def test_parse_adb_poll_output() -> None:
     assert state.bluetooth_enabled is True
     assert state.current_app == "com.google.android.youtube.tv"
     assert state.playback_state == "playing"
+    assert state.media_title == "Wait, What?!"
+    assert state.media_artist == "Linus Tech Tips"
+    assert state.media_album is None
+    assert state.media_position == 52
     assert state.wakefulness == "Awake"
 
 

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
     MediaPlayerEntity,
     MediaPlayerEntityFeature,
     MediaPlayerState,
+    MediaType,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -100,6 +103,57 @@ class LuminaGoMediaPlayer(LuminaGoEntity, MediaPlayerEntity):
         if not data or not data.online:
             return None
         return data.current_app
+
+    @property
+    def app_name(self) -> str | None:
+        data = self.coordinator.data
+        if not data or not data.online or not data.current_app:
+            return None
+        return self.coordinator.resolve_source_label(data.current_app)
+
+    @property
+    def media_content_type(self) -> MediaType | None:
+        data = self.coordinator.data
+        if not data or not data.online or not data.media_title:
+            return None
+        if data.current_app and "spotify" in data.current_app.lower():
+            return MediaType.MUSIC
+        return MediaType.VIDEO
+
+    @property
+    def media_title(self) -> str | None:
+        data = self.coordinator.data
+        if not data or not data.online:
+            return None
+        return data.media_title
+
+    @property
+    def media_artist(self) -> str | None:
+        data = self.coordinator.data
+        if not data or not data.online:
+            return None
+        return data.media_artist
+
+    @property
+    def media_album_name(self) -> str | None:
+        data = self.coordinator.data
+        if not data or not data.online:
+            return None
+        return data.media_album
+
+    @property
+    def media_position(self) -> int | None:
+        data = self.coordinator.data
+        if not data or not data.online:
+            return None
+        return data.media_position
+
+    @property
+    def media_position_updated_at(self) -> datetime | None:
+        data = self.coordinator.data
+        if not data or not data.online or data.media_position is None:
+            return None
+        return data.adb_state_updated_at
 
     def _require_online(self) -> None:
         if not self.coordinator.data or not self.coordinator.data.online:

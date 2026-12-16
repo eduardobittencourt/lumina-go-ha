@@ -109,6 +109,11 @@ async def test_full_integration_entities_and_diagnostics(
         bluetooth_enabled=True,
         current_app="com.google.android.youtube.tv",
         playback_state="playing",
+        media_title="I Became My Own ISP",
+        media_artist="Linus Tech Tips",
+        media_album=None,
+        media_position=52,
+        media_package="com.google.android.youtube.tv",
         wakefulness="Awake",
     )
 
@@ -163,6 +168,10 @@ async def test_full_integration_entities_and_diagnostics(
         assert mp.attributes["volume_level"] == 0.25
         assert mp.attributes["is_volume_muted"] is False
         assert mp.attributes["source"] == "YouTube"
+        assert mp.attributes["app_name"] == "YouTube"
+        assert mp.attributes["media_title"] == "I Became My Own ISP"
+        assert mp.attributes["media_artist"] == "Linus Tech Tips"
+        assert mp.attributes["media_position"] == 52
         assert "Stremio" in mp.attributes["source_list"]
 
         # Sensors & binary sensor

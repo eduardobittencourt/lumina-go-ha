@@ -78,6 +78,7 @@ class LuminaGoData:
     device: LuminaDeviceInfo | None = None
     adb_connected: bool = False
     adb_state: AdbProjectorState | None = None
+    adb_state_updated_at: datetime | None = None
     adb_auth_error: bool = False
     optimistic_volume: int | None = None
     optimistic_toggles: dict[str, bool] = field(default_factory=dict)
@@ -111,6 +112,30 @@ class LuminaGoData:
     def playback_state(self) -> str | None:
         if self.adb_state:
             return self.adb_state.playback_state
+        return None
+
+    @property
+    def media_title(self) -> str | None:
+        if self.adb_state:
+            return self.adb_state.media_title
+        return None
+
+    @property
+    def media_artist(self) -> str | None:
+        if self.adb_state:
+            return self.adb_state.media_artist
+        return None
+
+    @property
+    def media_album(self) -> str | None:
+        if self.adb_state:
+            return self.adb_state.media_album
+        return None
+
+    @property
+    def media_position(self) -> int | None:
+        if self.adb_state:
+            return self.adb_state.media_position
         return None
 
     @property
@@ -163,6 +188,7 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         self._adb_failures: int = 0
         self._adb_auth_error: bool = False
         self._last_adb_state: AdbProjectorState | None = None
+        self._last_adb_updated_at: datetime | None = None
 
         self._custom_apps: dict[str, str] = parse_custom_apps(
             opts.get(CONF_CUSTOM_APPS)
@@ -267,6 +293,7 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
         self._adb_auth_error = False
         self._adb_next_retry_mono = 0.0
         self._last_adb_state = state
+        self._last_adb_updated_at = dt_util.utcnow()
         return True, state
 
     async def _async_update_data(self) -> LuminaGoData:
@@ -322,6 +349,7 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
             device=self._cached_device,
             adb_connected=adb_connected,
             adb_state=adb_state,
+            adb_state_updated_at=self._last_adb_updated_at if adb_state else None,
             adb_auth_error=self._adb_auth_error,
             optimistic_volume=self._optimistic_volume,
             optimistic_toggles=dict(self._optimistic_toggles),
@@ -343,6 +371,7 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
                     if is_online and self._last_adb_state is not None
                     else (current.adb_state if (current and is_online) else None)
                 ),
+                adb_state_updated_at=(self._last_adb_updated_at if is_online else None),
                 adb_auth_error=self._adb_auth_error,
                 optimistic_volume=self._optimistic_volume,
                 optimistic_toggles=dict(self._optimistic_toggles),
@@ -445,6 +474,11 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
                 bluetooth_enabled=self._last_adb_state.bluetooth_enabled,
                 current_app=self._last_adb_state.current_app,
                 playback_state=self._last_adb_state.playback_state,
+                media_title=self._last_adb_state.media_title,
+                media_artist=self._last_adb_state.media_artist,
+                media_album=self._last_adb_state.media_album,
+                media_position=self._last_adb_state.media_position,
+                media_package=self._last_adb_state.media_package,
                 wakefulness=self._last_adb_state.wakefulness,
             )
         self._publish_local_state()
@@ -464,6 +498,11 @@ class LuminaGoCoordinator(DataUpdateCoordinator[LuminaGoData]):
                 bluetooth_enabled=enabled,
                 current_app=self._last_adb_state.current_app,
                 playback_state=self._last_adb_state.playback_state,
+                media_title=self._last_adb_state.media_title,
+                media_artist=self._last_adb_state.media_artist,
+                media_album=self._last_adb_state.media_album,
+                media_position=self._last_adb_state.media_position,
+                media_package=self._last_adb_state.media_package,
                 wakefulness=self._last_adb_state.wakefulness,
             )
         self._publish_local_state()

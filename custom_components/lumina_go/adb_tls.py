@@ -45,7 +45,10 @@ _VOLUME_RE = re.compile(r"volume is\s+(\d+)\s+in range\s+\[(\d+)\.\.(\d+)\]")
 _STREAM_VOLUME_RE = re.compile(r"streamVolume:\s*(\d+)")
 _MUTED_RE = re.compile(r"Muted:\s*(true|false)", re.IGNORECASE)
 _DEVICES_RE = re.compile(r"Devices:\s*([a-zA-Z0-9_]+)")
-_PLAYBACK_RE = re.compile(r"PlaybackState\s*\{[^}]*state=([A-Z_]+)\((\d+)\)")
+_PLAYBACK_RE = re.compile(
+    r"PlaybackState\s*\{[^}]*state=([A-Z_]+)\((\d+)\)(?:[^}]*position=(-?\d+))?"
+)
+_METADATA_DESC_RE = re.compile(r"metadata:\s*size=\d+,\s*description=(.+)")
 _WAKEFULNESS_RE = re.compile(r"mWakefulness=(\w+)")
 
 _POLL_SHELL_COMMAND: Final = (
@@ -56,7 +59,8 @@ _POLL_SHELL_COMMAND: Final = (
     "echo __FOCUS__; "
     "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4; "
     "echo __MEDIA__; "
-    "dumpsys media_session | grep -E 'active=true|state=PlaybackState' | head -n 12; "
+    "dumpsys media_session "
+    "| grep -E 'package=|active=|state=PlaybackState|metadata:' | head -n 40; "
     "echo __POWER__; "
     "dumpsys power | grep -m 1 'mWakefulness='"
 )
@@ -84,6 +88,11 @@ class AdbProjectorState:
     bluetooth_enabled: bool | None = None
     current_app: str | None = None
     playback_state: str | None = None
+    media_title: str | None = None
+    media_artist: str | None = None
+    media_album: str | None = None
+    media_position: int | None = None
+    media_package: str | None = None
     wakefulness: str | None = None
 
 
@@ -229,22 +238,80 @@ def parse_adb_poll_output(raw: str) -> AdbProjectorState:
                 break
 
     playback_state: str | None = None
+    media_title: str | None = None
+    media_artist: str | None = None
+    media_album: str | None = None
+    media_position: int | None = None
+    media_package: str | None = None
+
     media_sec = sections.get("__MEDIA__", "")
-    found_states: list[str] = []
-    for m_play in _PLAYBACK_RE.finditer(media_sec):
-        state_name = m_play.group(1).upper()
-        if state_name in ("PLAYING", "BUFFERING", "FAST_FORWARDING", "REWINDING"):
-            found_states.append("playing")
-        elif state_name == "PAUSED":
-            found_states.append("paused")
-        elif state_name in ("STOPPED", "NONE"):
-            found_states.append("stopped")
-    if "playing" in found_states:
-        playback_state = "playing"
-    elif "paused" in found_states:
-        playback_state = "paused"
-    elif "stopped" in found_states:
-        playback_state = "stopped"
+    sessions: list[dict[str, object]] = []
+    cur_session: dict[str, object] | None = None
+    for line in media_sec.splitlines():
+        s = line.strip()
+        if s.startswith("package="):
+            if cur_session is not None:
+                sessions.append(cur_session)
+            cur_session = {"package": s.split("=", 1)[1].strip(), "active": False}
+            continue
+        if cur_session is None:
+            cur_session = {"package": None, "active": False}
+        if s == "active=true":
+            cur_session["active"] = True
+        elif s == "active=false":
+            cur_session["active"] = False
+        elif m_play := _PLAYBACK_RE.search(s):
+            state_name = m_play.group(1).upper()
+            if state_name in ("PLAYING", "BUFFERING", "FAST_FORWARDING", "REWINDING"):
+                cur_session["state"] = "playing"
+            elif state_name == "PAUSED":
+                cur_session["state"] = "paused"
+            elif state_name in ("STOPPED", "NONE"):
+                cur_session["state"] = "stopped"
+            pos_str = m_play.group(3)
+            if pos_str is not None:
+                pos_ms = int(pos_str)
+                if pos_ms >= 0:
+                    cur_session["position"] = pos_ms // 1000
+        elif m_meta := _METADATA_DESC_RE.search(s):
+            desc = m_meta.group(1).strip()
+            parts = desc.rsplit(", ", 2)
+            if len(parts) == 3:
+                title, artist, album = (
+                    None if p.strip().lower() == "null" or not p.strip() else p.strip()
+                    for p in parts
+                )
+                cur_session["title"] = title
+                cur_session["artist"] = artist
+                cur_session["album"] = album
+            elif desc and desc.lower() != "null":
+                cur_session["title"] = desc
+    if cur_session is not None:
+        sessions.append(cur_session)
+
+    # Prefer active session with playback state, falling back to any session with state.
+    chosen: dict[str, object] | None = None
+    for rank_active in (True, False):
+        for preferred_state in ("playing", "paused", "stopped"):
+            for sess in sessions:
+                if (
+                    bool(sess.get("active")) is rank_active
+                    and sess.get("state") == preferred_state
+                ):
+                    chosen = sess
+                    break
+            if chosen is not None:
+                break
+        if chosen is not None:
+            break
+
+    if chosen is not None:
+        playback_state = chosen.get("state")  # type: ignore[assignment]
+        media_title = chosen.get("title")  # type: ignore[assignment]
+        media_artist = chosen.get("artist")  # type: ignore[assignment]
+        media_album = chosen.get("album")  # type: ignore[assignment]
+        media_position = chosen.get("position")  # type: ignore[assignment]
+        media_package = chosen.get("package")  # type: ignore[assignment]
 
     wakefulness: str | None = None
     power_sec = sections.get("__POWER__", "")
@@ -258,6 +325,11 @@ def parse_adb_poll_output(raw: str) -> AdbProjectorState:
         bluetooth_enabled=bluetooth_enabled,
         current_app=current_app,
         playback_state=playback_state,
+        media_title=media_title,
+        media_artist=media_artist,
+        media_album=media_album,
+        media_position=media_position,
+        media_package=media_package,
         wakefulness=wakefulness,
     )
 
