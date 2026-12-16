@@ -30,6 +30,7 @@ jobs:
           python -m pip install --upgrade pip &&
           python -m pip install
           pytest-homeassistant-custom-component==0.13.375
+          infrared-protocols==10.1.0
           ruff==0.17.5
           bandit==1.9.4
       - name: Ruff check

@@ -39,7 +39,7 @@ For manual installation, copy `custom_components/lumina_go` into your Home Assis
 
 ```bash
 uv venv .venv --python 3.14
-uv pip install --python .venv/bin/python pytest-homeassistant-custom-component==0.13.375 ruff==0.17.5 bandit==1.9.4
+uv pip install --python .venv/bin/python pytest-homeassistant-custom-component==0.13.375 infrared-protocols==10.1.0 ruff==0.17.5 bandit==1.9.4
 .venv/bin/pytest
 .venv/bin/ruff check .
 .venv/bin/bandit -r custom_components/lumina_go
